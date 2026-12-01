@@ -1,0 +1,17 @@
+---
+name: debrief
+description: Weekly retrospective for {{GAME}} - what shipped, what escaped, test and balance trends, and whether each crew role earned its keep. Use weekly or when the owner asks how the project is going.
+---
+
+# /debrief — what did we learn?
+
+Look back over the last 7 days (or the period the owner gives):
+
+1. **Shipped:** merged PRs and closed specs (`git log`, `docs/specs/`).
+2. **Escaped bugs:** bugs the owner found that the checks missed. For each, which check *should* have caught it, and what change would make it catch the next one?
+3. **Check value:** for each crew role, findings raised, how many were real (led to a fix), and false alarms. Flag any role with no real findings for 4 weeks as a candidate to simplify or cut.
+4. **Trends:** test count, test runtime, flaky tests, bundle or build size, performance numbers, balance drift, token or usage spend.
+5. **Spot check:** pick 2 auto-merged PRs at random for the owner to look at.
+6. **One change:** recommend the single change to the process or the crew that would help most next week.
+
+Write `docs/debriefs/YYYY-MM-DD.md` (committed: it's the project's memory) and give the owner a five-line summary.

@@ -1,0 +1,18 @@
+---
+name: release
+description: Ship a {{GAME}} branch - version bump, changelog, push and open a pull request whose body carries the preflight evidence. Use only after /preflight says READY, or when the owner explicitly says to ship anyway.
+---
+
+# /release — ship with evidence
+
+1. Check that `reports/preflight-<HEAD>.md` exists and says READY. If it doesn't, run `/preflight`. If it still fails, stop unless the owner says "ship anyway"; then record that override in the PR.
+2. Bump the version (patch for fixes, minor for features), and add a `CHANGELOG.md` entry written for players: what's new or fixed, in plain words.
+3. Commit, then push the branch with `git push -u origin <branch>` (retry network failures up to 4 times with backoff).
+4. Open a PR through the GitHub REST API (`gh api repos/{{REPO}}/pulls`). The body has:
+   - three plain lines: what changed, why, and the risk;
+   - the gate table from preflight;
+   - links to the review, playtest, balance and content-check reports, with key screenshots;
+   - any gate overrides or changed tests, by name.
+5. **Merge conflicts with {{MAIN_BRANCH}}:** merge {{MAIN_BRANCH}} into the branch, resolve, and re-run the gates before merging. When both sides only add tests, keep both.
+6. **Never leave work stranded on a side branch.** If a PR is stacked on another PR, retarget it to {{MAIN_BRANCH}} after the lower one merges. After any merge, check the commit is on {{MAIN_BRANCH}} (`git merge-base --is-ancestor <sha> origin/{{MAIN_BRANCH}}`).
+7. **Merging follows `docs/AUTONOMY.md`.** Run `npm run -s classify`. For class A/B with green CI and a checker's pass, merge and record it in the digest. For class C, leave it as a draft PR and open a `needs-you` issue. Give the owner the PR link either way.

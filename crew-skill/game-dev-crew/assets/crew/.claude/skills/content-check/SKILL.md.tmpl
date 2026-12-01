@@ -1,0 +1,11 @@
+---
+name: content-check
+description: Stress-test the {{GAME}} content pipeline (procedural generation, level loading, external data) against every saved fixture and deliberately broken inputs. Use after any change to generation or loading, and before every release.
+---
+
+# /content-check — break the content before players do
+
+1. Launch the `content-checker` subagent.
+2. Show the owner: G5 pass/fail, the failure table, and the smallest reproducing input for each failure.
+3. Send each failure through `/fix-bug`, using the reproducing input as the failing test.
+4. If the subagent suggests new kinds of input to cover, ask the owner whether to add fixtures.

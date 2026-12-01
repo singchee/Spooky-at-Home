@@ -1,0 +1,19 @@
+---
+name: preflight
+description: Run every {{GAME}} release gate and collect the evidence before a release. Use before /release, or when the owner asks "is this ready?".
+---
+
+# /preflight — every gate, with evidence
+
+1. Run G1–G3 yourself: `{{TYPECHECK_CMD}}`, `{{TEST_CMD}}`, `{{BUILD_CMD}}`. Record the exit codes and test counts.
+2. Work out which checks the branch's changes need (table in `docs/CREW.md`). Re-use reports in `reports/` **only if they were made against the current HEAD commit**. Otherwise run the checks again, launching the needed subagents in parallel.
+3. Build the gate table, G1–G10. Mark each gate that isn't active yet as "n/a (from phase N)", never as pass.
+4. Run `npm run -s classify` (against `origin/{{MAIN_BRANCH}}` for a merge into {{MAIN_BRANCH}}) and add the class and its reasons. Explain any false alarms (e.g. a namespace URL flagged as a host). Checkers' findings can raise the class, never lower it.
+5. Verdict: **READY** (all active gates pass) or **NOT READY** (list the failures). Write `reports/preflight-<commit>.md`, including the leftover risks.
+6. Never mark a gate as passed without its evidence. If a check couldn't run, say so explicitly.
+7. Privacy and licensing checklist (a fail here blocks READY):
+   - No personal data of the owner or players in the diff (home locations, addresses, emails, keys).
+   - Required attributions are visible where the licence demands it.
+   - Every third-party asset (audio, models, fonts, art) has a source, licence and spend line in a `CREDITS.md`, and the licence allows redistribution in the released game. Unverified licence chains are listed as open items.
+   - Network calls only to the hosts in `docs/QUALITY.md`.
+   <!-- ADAPT: add the game's own content guardrails here (e.g. places or groups that must never be portrayed). -->

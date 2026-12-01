@@ -1,0 +1,10 @@
+---
+name: balance
+description: Measure {{GAME}} fairness and difficulty across many seeds, difficulties and modes with the headless bot. Use after changes to gameplay, enemies, weapons or difficulty, or when the owner asks if it is too hard or too easy.
+---
+
+# /balance — fair and fun, measured
+
+1. Launch the `balance-analyst` subagent. Pass along any owner complaint (e.g. "mode X feels impossible on difficulty 3") as the focus.
+2. Show the owner: G10 pass/fail, the table, the worst seeds with their cause, and the recommended changes with predicted effects.
+3. **Tuning values are a matter of taste: ask the owner before applying them.** If approved, apply them as a normal commit and re-run `/balance` to confirm the predicted effect actually happened.

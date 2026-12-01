@@ -1,0 +1,16 @@
+---
+name: build
+description: Implement a reviewed {{GAME}} spec on a branch, test-first, then hand off to the checkers. Use when a spec has status ready, or the owner asks to build a planned feature.
+---
+
+# /build — implement a spec
+
+1. Read the spec, including the Technical design and Feel & access sections, and the `CLAUDE.md` hard rules.
+2. Create the branch `feat/NNN-short-name` from an up-to-date `{{MAIN_BRANCH}}`.
+3. Work in small commits. For each piece: write the failing test first (unit or headless simulation), make it pass, then commit.
+4. Run `{{TYPECHECK_CMD}} && {{TEST_CMD}}` before every commit. Never weaken a test to get green.
+5. When done, pick the checks this change needs from the table in `docs/CREW.md`. **Launch them in parallel as subagents**; don't review your own work.
+6. Send each finding marked Blocker or Must fix through `/fix-bug`. Show the owner the rest, grouped by severity.
+7. Update the spec status to `built` and summarise for the owner: what changed, check results, and anything left open.
+
+A big feature can be built by a builder subagent in its own worktree instead of the main session. The two-key rule still holds: a different agent checks it.

@@ -1,0 +1,13 @@
+---
+name: plan
+description: Review a {{GAME}} spec before building - technical design plus feel and accessibility. Use after /pitch, or when a spec is ready to plan. Runs the Tech Lead and Feel & Access Designer roles in parallel.
+---
+
+# /plan — review a spec before building
+
+Argument: the spec path, e.g. `docs/specs/004-new-mode.md`. If none is given, use the newest spec whose status is `draft`.
+
+1. Launch **in parallel**, in one message, the `tech-lead` and `feel-designer` subagents, each pointed at the spec. Each appends its own section and verdict.
+2. If either says **BLOCKED**, stop and show the owner the reason.
+3. If there are **APPROVED WITH CHANGES** items, reconcile them: where the two reviews conflict, add a short "Chief's reconciliation" table to the spec saying which way you went and why. Then set the spec's status to `ready`.
+4. Tell the owner: both verdicts in one line each, the first commit to make, and the tests that must exist. Next step: `/build <spec>`.
