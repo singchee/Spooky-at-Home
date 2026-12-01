@@ -37,8 +37,10 @@ export const ALLOWED_HOSTS: string[] = [];
 /** Namespace URLs that appear in code but are never fetched (SVG, XHTML...). Not hosts. */
 const NAMESPACE_HOSTS = ['www.w3.org'];
 
-// ADAPT: where game logic lives. Math.random() there breaks determinism (hard rule), so it is at least class B.
-const GAME_LOGIC = (p: string) => ['src/sim/', 'src/game/', 'src/map/'].some((d) => p.startsWith(d));
+// ADAPT: folders that hold deterministic game logic, e.g. ['src/sim/', 'src/game/']. Math.random() there breaks
+// determinism, so it is at least class B. Empty = the rule is off (and every classification says so).
+export const GAME_LOGIC_DIRS: string[] = [];
+const GAME_LOGIC = (p: string) => GAME_LOGIC_DIRS.some((d) => p.startsWith(d));
 
 /** The classifier and its own tests contain example patterns on purpose; the lockfile lists registry URLs. */
 const NOT_SCANNED = ['tools/classify-change.ts', 'tests/classify-change.test.ts', 'package-lock.json'];
@@ -93,7 +95,8 @@ export function classify(f: ChangeFacts): { cls: ChangeClass; reasons: string[] 
   const touchesSrc = f.files.some((x) => x.path.startsWith('src/'));
   if (touchesSrc && f.branch.startsWith('feat/')) raise('B', 'new feature behaviour');
   if (touchesSrc && !/^(feat|fix|refactor|perf|test|chore)\//.test(f.branch)) raise('B', `unrecognised branch name ${f.branch}`);
-  if (reasons.length === 0) reasons.push('A: no rule triggered');
+  if (GAME_LOGIC_DIRS.length === 0) reasons.push('note: GAME_LOGIC_DIRS is empty, so the determinism rule is off (set it in tools/classify-change.ts)');
+  if (!reasons.some((r) => /^[ABC]:/.test(r))) reasons.push('A: no rule triggered');
   return { cls, reasons };
 }
 

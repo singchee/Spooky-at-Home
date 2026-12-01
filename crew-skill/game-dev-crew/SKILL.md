@@ -35,45 +35,59 @@ These principles are what made it work. Keep them when you adapt the details.
 | `docs/QUALITY.md` | Release gates G1–G10, budgets, balance bands, network allow-list, test hooks |
 | `docs/specs/000-template.md`, `docs/BACKLOG.md`, `docs/PLAYTEST-KIT.md` | Spec template, backlog, human playtest script |
 | `tools/classify-change.ts` + `tests/classify-change.test.ts` | The rule-based change classifier and its tests |
-| `CLAUDE-crew.md` | The section to add to the repo's `CLAUDE.md` |
+| `CLAUDE-crew.md` | The repo's `CLAUDE.md` (installed as is, or merged by hand if one exists) |
+| `PLAN.md`, `.github/workflows/ci.yml` | Plan skeleton; CI running gates G1–G3 |
 
 `scripts/install.py` copies these into a repo and fills in the placeholders. `references/lessons.md` holds the operating lessons from running the crew; read it before the first Run.
 
 ## Mode 1: Set up the crew in a repo
 
+### 0. Assumptions
+The templates assume a Node project (npm scripts, Node 22+ to run the TypeScript classifier directly, vitest for its tests) and GitHub (PRs, issues, Actions). For another stack, keep the files and port the commands: the classifier's rules and tests matter, its language doesn't.
+
 ### 1. Look before asking
-Read the repo: language, test runner, build command, folder layout, whether there's a simulation separate from rendering, existing `CLAUDE.md`, `.claude/`. Fill in what you can, then ask only for the rest.
+Read the repo: language, test runner, the typecheck, test and build commands, default branch (`git symbolic-ref refs/remotes/origin/HEAD`), GitHub `owner/name` (`git remote -v`), folder layout, whether there's a simulation separate from rendering, and any existing `CLAUDE.md`, `PLAN.md`, `.claude/`, CI. Fill in what you can; ask only for the rest.
 
 ### 2. Interview (one message, at most 6 questions)
 - **Name and one-line pitch** of the game.
 - **Pillars**: 3–5 sentences the game must stay true to. Offer a draft from the pitch.
-- **Tone line**, e.g. "darkly comic, never cruel".
-- **Hard rules** the code must always keep (determinism, sim/render separation, untrusted text, network hosts, privacy). Offer the defaults in `assets/crew/CLAUDE-crew.md`.
-- **Which optional roles**: balance analyst (needs a bot and headless sim), content checker (procedural or external data), audio, art and story directors, scout. The core is always installed: chief, game director, tech lead, feel designer, code reviewer, QA playtester, player tester, critic.
+- **Tone line**, e.g. "warm and wry, never mean".
+- **Hard rules** the code must always keep. Offer defaults: deterministic game logic with a seeded random generator; simulation never imports rendering; every movement and timer scaled by frame time; untrusted text shown as plain text; network calls only to listed hosts; no personal data committed.
+- **Which optional roles**: balance analyst (needs a bot and headless simulation), content checker (procedural or external content), audio, art and story directors, scout. The core is always installed: chief, game director, tech lead, feel designer, code reviewer, QA playtester, player tester, critic.
 - **Spending**: any paid generation services and their cap. The default is no spending without the owner's written approval.
+Also confirm anything from step 1 you weren't sure of (commands, default branch, repo).
 
 ### 3. Install
-Write the answers to a JSON file (keys in `scripts/install.py --help`), then:
+Write the answers to a JSON file **outside the repo** (e.g. the scratchpad), then run the installer from this skill's folder:
 
 ```bash
-python3 <skill>/scripts/install.py --repo <repo> --answers answers.json [--skip-role balance-analyst ...]
+python3 <this-skill-folder>/scripts/install.py --repo <repo> --answers <answers.json> [--skip-role scout ...]
 ```
 
-It never overwrites an existing file (it lists them; merge those by hand), substitutes `{{PLACEHOLDERS}}`, and prints every `ADAPT:` marker left. An `ADAPT:` marker is a game-specific section to rewrite for this game, for example the code reviewer's domain checklist, the art director's style contract, or the budgets.
+Keys: `GAME`, `PITCH`, `REPO`, `MAIN_BRANCH` (default `main`), `TYPECHECK_CMD`, `TEST_CMD`, `BUILD_CMD`, `TONE`, `PILLARS` (list), `HARD_RULES` (list). It stops if a required key is missing, never overwrites an existing file (it lists them; merge those by hand), drops the `.tmpl` suffix, and prints every `ADAPT:` marker left and every mention of a skipped role. Try `--dry-run` first on a repo that already has a crew or a `CLAUDE.md`.
 
 ### 4. Adapt
-Rewrite each `ADAPT:` block from what you learned about the repo. Delete the marker comment when done. Also:
-- Set `PROTECTED`, `ALLOWED_HOSTS` and the "ships to player" paths at the top of `tools/classify-change.ts`, and the branch prefixes it expects.
-- Add `"classify": "node tools/classify-change.ts"` to `package.json` (Node 22+ runs TypeScript directly), or port the classifier to the repo's language. Keep its rules and its tests.
-- Fill the "which checks a change needs" table in `docs/CREW.md` with this repo's real folders.
-- If the game has no headless simulation yet, say so in `docs/QUALITY.md`: mark G4, G6 and G10 "active from phase N" and put the test hooks (§5) on the backlog. Agents can't playtest what they can't drive.
+Rewrite each `ADAPT:` block from what you learned about the repo, then delete the marker. In particular:
+- `tools/classify-change.ts`: `GAME_LOGIC_DIRS` (empty switches the determinism rule off, and every classification says so), `ALLOWED_HOSTS`, `PRIVATE`, what ships to the player, `PROTECTED`. Add a test for each rule you add.
+- `docs/QUALITY.md`: real budgets, the network allow-list, and the test hooks. If the game has no headless simulation yet, mark G4, G6 and G10 "active from phase N"; building the hooks is the first backlog item. Agents can't playtest what they can't drive.
+- `docs/CREW.md`: the "which checks a change needs" table with this repo's real folders.
+- `PLAN.md`: architecture, phases, premortem. If the repo already has a plan, point the crew at it instead.
+- Skipped roles: remove or mark "n/a" each mention the installer listed.
+- `package.json` scripts: `"classify": "node tools/classify-change.ts"`.
+- `.gitignore`: `reports/`, `private/` (and exclude `reports/**` from the test runner).
+- `.github/workflows/ci.yml`: the toolchain setup, if not Node.
 
-### 5. Hand over
+### 5. Verify
+- Run the classifier tests and `npm run -s classify` on the branch; expect class C (the crew's own rules are protected files).
+- Run the typecheck, tests and build once, so the gates start green.
+- `grep -rn "ADAPT\|{{" .claude docs tools tests PLAN.md CLAUDE.md` should find nothing.
+
+### 6. Hand over
 The crew's rule files are its own constitution, so installing them is the owner's decision. Commit on a branch and open a PR. Tell the owner, in plain words:
 - that they talk only to the Chief;
 - the classes A–D, in one line each;
 - the pause switch (an issue labelled `crew-paused`);
-- what needs their accounts: GitHub labels `needs-you`, `crew-paused`, `bug`; a pinned `Crew digest` issue; optionally a twice-daily scheduled `/chief run`; preview deploys.
+- what needs their accounts: GitHub labels `needs-you`, `crew-paused`, `bug`, `playtest-human`; a pinned `Crew digest` issue; optionally a twice-daily scheduled `/chief run`; preview deploys so they can play each PR.
 
 ## Mode 2: Run the crew
 

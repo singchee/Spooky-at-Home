@@ -40,6 +40,16 @@ OPTIONAL = {
     'story-writer': ['.claude/agents/story-writer.md', '.claude/skills/story/SKILL.md.tmpl'],
 }
 DEFAULTS = {'MAIN_BRANCH': 'main'}
+REQUIRED = ['GAME', 'PITCH', 'REPO', 'TYPECHECK_CMD', 'TEST_CMD', 'BUILD_CMD', 'TONE', 'PILLARS', 'HARD_RULES']
+# What each optional role is called elsewhere, so leftovers can be listed after a skip.
+ROLE_WORDS = {
+    'balance-analyst': ['/balance', 'balance-analyst', 'Balance Analyst', 'G10'],
+    'content-checker': ['/content-check', 'content-checker', 'Content Checker', 'G5'],
+    'scout': ['/scout', 'Scout'],
+    'audio-director': ['/sound', 'audio-director', 'Audio Director'],
+    'art-director': ['/visuals', 'art-director', 'Art Director'],
+    'story-writer': ['/story', 'story-writer', 'Story Writer'],
+}
 LISTS = {'PILLARS', 'HARD_RULES'}
 
 
@@ -62,6 +72,10 @@ def main() -> int:
         print(f'{repo} is not a git repository', file=sys.stderr)
         return 2
     answers = {**DEFAULTS, **json.loads(a.answers.read_text())}
+    missing_keys = [k for k in REQUIRED if not answers.get(k)]
+    if missing_keys:
+        print('answers file is missing: ' + ', '.join(missing_keys), file=sys.stderr)
+        return 2
     values = {k: render(v) for k, v in answers.items()}
 
     skip = {p for r in a.skip_role for p in OPTIONAL[r]}
@@ -77,6 +91,8 @@ def main() -> int:
             dest_rel = 'CLAUDE.md'
         dest = repo / dest_rel
         text = src.read_text()
+        if rel == 'CLAUDE-crew.md' and dest_rel == 'CLAUDE.md':
+            text = text.split('\n', 2)[2]  # drop the "add this to CLAUDE.md" note
         text = re.sub(r'\{\{([A-Z_]+)\}\}', lambda m: values.get(m.group(1), m.group(0)), text)
         if dest.exists():
             kept.append(dest_rel)
@@ -88,7 +104,7 @@ def main() -> int:
         if not a.dry_run:
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(text)
-        written.append(dest_rel)
+        written.append((dest_rel, text))
 
     verb = 'Would write' if a.dry_run else 'Wrote'
     print(f'{verb} {len(written)} files.')
@@ -106,7 +122,12 @@ def main() -> int:
                 bits.append(f'{adapt} ADAPT marker(s)')
             print(f'  {p}: ' + '; '.join(bits))
     if a.skip_role:
-        print('\nSkipped roles: ' + ', '.join(a.skip_role) + '. Remove them from docs/CREW.md and the chief skill too.')
+        print('\nSkipped roles: ' + ', '.join(a.skip_role) + '. Remove or mark n/a these mentions:')
+        for role in a.skip_role:
+            for path, text in written:
+                for n, line in enumerate(text.splitlines(), 1):
+                    if any(w in line for w in ROLE_WORDS[role]):
+                        print(f'  {path}:{n}: {line.strip()[:90]}')
     print('\nNext: adapt the markers, add "classify": "node tools/classify-change.ts" to package.json scripts,'
           ' create the GitHub labels needs-you, crew-paused, bug, and open the PR for the owner.')
     return 0

@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+    branches: [{{MAIN_BRANCH}}]
+  pull_request:
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # ADAPT: set up the repo's toolchain (this assumes Node and npm).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: G1 typecheck
+        run: {{TYPECHECK_CMD}}
+      - name: G2 tests
+        run: {{TEST_CMD}}
+      - name: G3 build
+        run: {{BUILD_CMD}}
